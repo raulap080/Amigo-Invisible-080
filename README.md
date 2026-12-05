@@ -10,7 +10,7 @@ Web app mobile-first para organizar sorteos familiares de amigo invisible. Front
 - Sorteo calculado en PostgreSQL; las asignaciones nunca se devuelven a la pantalla de administración.
 - Reglas de exclusión entre participantes admitidas por la base de datos.
 - Vista móvil para abrir el sobre y consultar la asignación propia.
-- Guardar una pista/lista de deseos privada en el enlace personal.
+- Guardar ideas de regalo, visibles para quien te regala y para el organizador.
 - Español, catalán e inglés.
 
 El tablón social, mensajería anónima, envío automatizado de SMS/WhatsApp y editor visual de exclusiones no forman parte todavía de este primer incremento.
@@ -18,7 +18,7 @@ El tablón social, mensajería anónima, envío automatizado de SMS/WhatsApp y e
 ## Arranque local
 
 1. Crea un proyecto en [Supabase](https://supabase.com/).
-2. En **SQL Editor**, ejecuta el contenido de `supabase/migrations/202612040001_initial.sql`.
+2. En **SQL Editor**, ejecuta en orden los archivos de `supabase/migrations/`.
 3. En **Project Settings → API**, copia el Project URL y la clave pública `anon`/publishable. Nunca pongas la clave `service_role` en el frontend.
 4. Copia `.env.example` a `.env` y rellena las variables:
 
@@ -41,8 +41,9 @@ El tablón social, mensajería anónima, envío automatizado de SMS/WhatsApp y e
 - Las tablas tienen RLS y las operaciones autenticadas quedan limitadas al propietario del sorteo.
 - Los participantes anónimos no tienen permisos directos de lectura/escritura en tablas. Solo pueden usar `open_invite` y `save_wishlist`, que resuelven un token privado y devuelven/modifican únicamente su propio perfil.
 - Las asignaciones se producen en una función de base de datos y no se retornan a la app admin.
-- Los enlaces son credenciales: envíalos solo a su destinatario. Quien tenga el enlace podrá acceder a ese participante. Si se pierde, la primera versión no ofrece regeneración desde la UI.
-- El administrador crea cada sorteo y recibe los enlaces en pantalla una sola vez; cópialos y guárdalos antes de salir.
+- Los enlaces son credenciales: envíalos solo a su destinatario. Quien tenga el enlace podrá acceder a ese participante. Antes del sorteo se puede generar un enlace nuevo (anula el anterior); después ya no.
+- Los enlaces se guardan en el navegador del organizador (localStorage), con botones para copiar y enviar por WhatsApp. No se sincronizan entre dispositivos.
+- La app no permite consultar las asignaciones, pero quien distribuye los enlaces podría abrir uno ajeno.
 - En producción, configura Auth → URL Configuration con la URL desplegada y activa protección contra abuso/rate-limits para RPC según las necesidades.
 
 ## Restricciones de parejas

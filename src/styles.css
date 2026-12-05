@@ -4,3 +4,22 @@
 @media(max-width:420px){.participant-row{flex-direction:column;align-items:stretch!important}.app-shell{padding:0 15px}.topbar{height:68px}.brand{font-size:13px}.panel.create-panel,.auth-panel{padding:17px}.two-fields{grid-template-columns:1fr}footer{font-size:9px}}
 .participant-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #f0f2ec;font-size:12px;color:#52675c}.participant-info{display:flex;flex-direction:column;gap:3px;min-width:0;overflow-wrap:anywhere}.no-link{color:#98a29b;font-size:10px}.participant-actions{display:flex;flex-wrap:wrap;gap:6px}.participant-actions .copy-button{min-height:34px;cursor:pointer;text-decoration:none}.copy-button.whatsapp{background:var(--green);color:#fff}.participant-list+.helper{margin:10px 0}.delete-button{border:0;background:none;padding:4px 0;color:#9e4b38;font-size:11px;font-weight:700}.recipient-ideas{margin-top:18px;padding-top:15px;border-top:1px solid #ffffff2e;font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}.recipient-ideas p{margin:0 0 6px}.notice.success{background:#e5efe6;color:#35664b}
 .couples{display:flex;flex-direction:column;gap:7px;margin-top:14px;padding:12px;border:1px solid #edf0e9;border-radius:10px;font-size:12px;color:#45574f}.couples>span{font-size:10px;color:#829087}.couple-row{display:flex;justify-content:space-between;align-items:center;gap:8px}.couple-row em{font-style:normal;overflow-wrap:anywhere}.couple-form{display:grid;grid-template-columns:1fr 1fr auto;gap:6px}.couple-form select{min-width:0;border:1px solid #e1e4dc;border-radius:8px;padding:8px;background:#fffefa;color:var(--ink);font-size:12px}.couple-form button:disabled{opacity:.5;cursor:default}
+/* Festive theme */
+:root{--green:#14503c;--green2:#a8323a;--cream:#fbf5ea;--orange:#c9373f}
+body{background:radial-gradient(ellipse at 85% 0,#f6dcd5 0,transparent 38%),radial-gradient(ellipse at 0 70%,#dcebdc 0,transparent 40%),var(--cream)}
+.app-shell{position:relative;z-index:1}.topbar{border-bottom:3px dashed #c9373f55}
+.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:-1}.snow i{position:absolute;top:-5%;font-style:normal;color:#8fb4c9;font-size:15px;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(112vh) rotate(360deg)}}
+.admin-intro h1,.participant-page h1{color:#8f242d}
+.button.primary{background:#b3323b}.button.primary:hover{background:#96262f}
+.countdown{display:inline-flex;align-items:center;gap:8px;margin:0 0 22px;padding:9px 16px;border-radius:30px;background:#fff;border:1px solid #efd7d2;color:#8f242d;font-weight:700;font-size:14px}
+.gift-envelope{display:flex;flex-direction:column;align-items:center;gap:16px;width:100%;margin:0 0 18px;padding:34px 20px;border:2px solid #f2c14e;border-radius:18px;background:linear-gradient(145deg,#b3323b,#7f1d26);color:#fff;font-size:15px;box-shadow:0 14px 30px #7f1d2640}
+.envelope-icon{display:block;color:#f2c14e;animation:wiggle 1.8s ease-in-out infinite}
+@keyframes wiggle{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-12deg) scale(1.08)}80%{transform:rotate(11deg) scale(1.08)}90%{transform:rotate(-6deg)}}
+.reveal-card.opened{animation:pop .55s cubic-bezier(.2,1.5,.4,1)}.reveal-card.opened .recipient-name{font-size:40px;color:#ffe29a}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.confetti-rain{position:absolute;inset:0;pointer-events:none}.confetti-rain i{position:absolute;top:-14px;width:7px;height:12px;border-radius:2px;animation:drop 2.4s ease-in forwards}
+@keyframes drop{to{transform:translateY(520px) rotate(620deg);opacity:0}}
+.hide-button{position:relative;margin-top:14px;border:1px solid #ffffff55;border-radius:20px;background:transparent;color:#fff;padding:7px 14px;font-size:11px}
+.wishlist-card{margin-bottom:16px}.wishlist-card h2{margin:0;font-size:16px;color:#8f242d}.wishlist-card .helper{margin:4px 0 0}
+@media(prefers-reduced-motion:reduce){.snow,.confetti-rain{display:none}.envelope-icon,.reveal-card.opened{animation:none}}

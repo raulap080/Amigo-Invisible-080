@@ -23,3 +23,4 @@ body{background:radial-gradient(ellipse at 85% 0,#f6dcd5 0,transparent 38%),radi
 .hide-button{position:relative;margin-top:14px;border:1px solid #ffffff55;border-radius:20px;background:transparent;color:#fff;padding:7px 14px;font-size:11px}
 .wishlist-card{margin-bottom:16px}.wishlist-card h2{margin:0;font-size:16px;color:#8f242d}.wishlist-card .helper{margin:4px 0 0}
 @media(prefers-reduced-motion:reduce){.snow,.confetti-rain{display:none}.envelope-icon,.reveal-card.opened{animation:none}}
+.opened-summary{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;font-size:12px;color:#45574f}.envelope-state{align-self:flex-start;border-radius:20px;padding:3px 8px;font-size:10px;font-weight:700}.envelope-state.yes{background:#e2eee5;color:#2f6b45}.envelope-state.no{background:#f7e9e5;color:#9e4b38}

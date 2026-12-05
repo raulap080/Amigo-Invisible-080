@@ -24,6 +24,11 @@ export default function Participant({ supabase, invite, data, lang, t, error, no
   const days = data?.game.reveal_date ? daysUntil(data.game.reveal_date) : null;
   const theirs = fields.filter((f) => person?.recipient_profile?.[f]);
 
+  function openEnvelope() {
+    setOpen(true);
+    supabase.rpc('mark_opened', { p_token: invite }).then(({ error: failure }) => { if (failure) console.error('Could not record opening', failure); });
+  }
+
   async function saveCard(e) {
     e.preventDefault();
     setState('saving');
@@ -48,7 +53,7 @@ export default function Participant({ supabase, invite, data, lang, t, error, no
         {days !== null && <div className="countdown"><CalendarDays size={18} />{days < 0 ? c.past : days === 0 ? c.today : days === 1 ? c.one : c.many.replace('{n}', days)}</div>}
 
         {!person.recipient && <div className="waiting-card"><ShieldCheck /><p>{t.waiting}</p></div>}
-        {person.recipient && !open && <button type="button" className="gift-envelope" onClick={() => setOpen(true)}><span className="envelope-icon"><Gift size={58} /></span><b>{c.tap}</b></button>}
+        {person.recipient && !open && <button type="button" className="gift-envelope" onClick={openEnvelope}><span className="envelope-icon"><Gift size={58} /></span><b>{c.tap}</b></button>}
         {person.recipient && open && <div className="reveal-card opened">
           <div className="confetti-rain" aria-hidden="true">{Array.from({ length: 36 }, (_, i) => <i key={i} style={{ left: `${(i * 29) % 100}%`, animationDelay: `${(i % 9) * 0.12}s`, background: ['#f2c14e', '#e4572e', '#f7f3e8', '#76b041'][i % 4] }} />)}</div>
           <p className="eyebrow">{t.assigned}</p>

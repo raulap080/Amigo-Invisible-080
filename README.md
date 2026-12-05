@@ -13,7 +13,7 @@ Web app mobile-first para organizar sorteos familiares de amigo invisible. Front
 - Guardar ideas de regalo, visibles para quien te regala y para el organizador.
 - Español, catalán e inglés.
 
-El tablón social, mensajería anónima, envío automatizado de SMS/WhatsApp y editor visual de exclusiones no forman parte todavía de este primer incremento.
+El tablón social, mensajería anónima, envío automatizado de SMS/WhatsApp no forman parte todavía de este primer incremento.
 
 ## Arranque local
 
@@ -48,7 +48,7 @@ El tablón social, mensajería anónima, envío automatizado de SMS/WhatsApp y e
 
 ## Restricciones de parejas
 
-La tabla `public.exclusions` permite añadir restricciones dirigidas (quién no puede regalar a quién). Se pueden crear con el SQL Editor mientras el sorteo está en borrador. El algoritmo busca una asignación válida y falla sin asignar resultados si las reglas hacen imposible el sorteo. El editor sencillo para gestionarlas desde la interfaz se añadirá después.
+En cada sorteo pendiente se pueden añadir parejas que no deben regalarse entre sí. El algoritmo falla sin asignar resultados si las reglas hacen imposible el sorteo.
 
 ## Despliegue
 

@@ -3,9 +3,9 @@ import { CalendarDays, Gift, Heart, ShieldCheck } from 'lucide-react';
 import { Extras, extrasCopy, useExtras } from './Extras.jsx';
 
 const copy = {
-  es: { tap: 'Toca el sobre para abrirlo', hide: 'Volver a cerrar', today: '¡Hoy es el gran día!', one: 'Falta 1 día', many: 'Faltan {n} días', past: 'La entrega ya ha pasado', card: 'Tu ficha de pistas', cardHelp: 'La verá quien te regala. Rellena lo que quieras.', size: 'Talla de ropa', color: 'Color favorito', snack: '¿Dulce o salado?', hobby: 'Lo que más te gusta hacer', never: 'Nunca me regales…', theirCard: 'Sus pistas', saveCard: 'Guardar ficha', savedCard: 'Ficha guardada' },
-  ca: { tap: 'Toca el sobre per obrir-lo', hide: 'Torna a tancar', today: 'Avui és el gran dia!', one: 'Falta 1 dia', many: 'Falten {n} dies', past: 'El lliurament ja ha passat', card: 'La teva fitxa de pistes', cardHelp: 'La veurà qui et fa el regal. Omple el que vulguis.', size: 'Talla de roba', color: 'Color preferit', snack: 'Dolç o salat?', hobby: 'El que més t’agrada fer', never: 'No em regalis mai…', theirCard: 'Les seves pistes', saveCard: 'Desa la fitxa', savedCard: 'Fitxa desada' },
-  en: { tap: 'Tap the envelope to open it', hide: 'Close again', today: 'Today is the big day!', one: '1 day to go', many: '{n} days to go', past: 'Gift day has passed', card: 'Your hint card', cardHelp: 'Your gift giver will see it. Fill in whatever you like.', size: 'Clothing size', color: 'Favourite colour', snack: 'Sweet or savoury?', hobby: 'What you love doing', never: 'Never give me…', theirCard: 'Their hints', saveCard: 'Save card', savedCard: 'Card saved' },
+  es: { tap: 'Toca el sobre para abrirlo', hide: 'Volver a cerrar', today: '¡Hoy es el gran día!', one: 'Falta 1 día', many: 'Faltan {n} días', past: 'La entrega ya ha pasado', card: 'Tu ficha de pistas', cardHelp: 'La verá quien te regala. Rellena lo que quieras.', size: 'Talla de ropa', color: 'Color favorito', snack: '¿Dulce o salado?', snacks: ['🍫 Dulce', '🥨 Salado', '😋 Los dos'], hobby: 'Lo que más te gusta hacer', never: 'Nunca me regales…', theirCard: 'Sus pistas', saveCard: 'Guardar ficha', savedCard: 'Ficha guardada' },
+  ca: { tap: 'Toca el sobre per obrir-lo', hide: 'Torna a tancar', today: 'Avui és el gran dia!', one: 'Falta 1 dia', many: 'Falten {n} dies', past: 'El lliurament ja ha passat', card: 'La teva fitxa de pistes', cardHelp: 'La veurà qui et fa el regal. Omple el que vulguis.', size: 'Talla de roba', color: 'Color preferit', snack: 'Dolç o salat?', snacks: ['🍫 Dolç', '🥨 Salat', '😋 Tots dos'], hobby: 'El que més t’agrada fer', never: 'No em regalis mai…', theirCard: 'Les seves pistes', saveCard: 'Desa la fitxa', savedCard: 'Fitxa desada' },
+  en: { tap: 'Tap the envelope to open it', hide: 'Close again', today: 'Today is the big day!', one: '1 day to go', many: '{n} days to go', past: 'Gift day has passed', card: 'Your hint card', cardHelp: 'Your gift giver will see it. Fill in whatever you like.', size: 'Clothing size', color: 'Favourite colour', snack: 'Sweet or savoury?', snacks: ['🍫 Sweet', '🥨 Savoury', '😋 Both'], hobby: 'What you love doing', never: 'Never give me…', theirCard: 'Their hints', saveCard: 'Save card', savedCard: 'Card saved' },
 };
 const fields = ['size', 'color', 'snack', 'hobby', 'never'];
 
@@ -40,6 +40,11 @@ export default function Participant({ supabase, invite, data, lang, t, error, no
   const days = data?.game.reveal_date ? daysUntil(data.game.reveal_date) : null;
   const theirs = fields.filter((f) => person?.recipient_profile?.[f]);
 
+  function setField(field, value) {
+    setProfile({ ...mine, [field]: value });
+    setState('');
+  }
+
   function openEnvelope() {
     setOpen(true);
     supabase.rpc('mark_opened', { p_token: invite }).then(({ error: failure }) => { if (failure) console.error('Could not record opening', failure); });
@@ -72,6 +77,11 @@ export default function Participant({ supabase, invite, data, lang, t, error, no
         {tab !== 'envelope' && <Extras tab={tab} game={game} lang={lang} recipientName={open ? person.recipient : null} />}
 
         {tab === 'envelope' && <>
+        <section className="wishlist-card">
+          <label htmlFor="wish">{t.wishlist}</label>
+          <textarea id="wish" maxLength="500" value={wish} onChange={(e) => setWish(e.target.value)} placeholder={t.wishHint} />
+          <button type="button" className="button secondary full" onClick={saveWish}><Heart size={17} />{notice === t.saved ? t.saved : t.save}</button>
+        </section>
         {!person.recipient && <div className="waiting-card"><ShieldCheck /><p>{t.waiting}</p></div>}
         {person.recipient && !open && <button type="button" className="gift-envelope" onClick={openEnvelope}><span className="envelope-icon"><Gift size={58} /></span><b>{c.tap}</b></button>}
         {person.recipient && open && <div className="reveal-card opened">
@@ -85,16 +95,13 @@ export default function Participant({ supabase, invite, data, lang, t, error, no
 
         <form className="wishlist-card form-stack" onSubmit={saveCard}>
           <div><h2>{c.card}</h2><p className="helper">{c.cardHelp}</p></div>
-          {fields.map((f) => <label key={f}>{c[f]}<input maxLength="120" value={mine[f] || ''} onChange={(e) => { setProfile({ ...mine, [f]: e.target.value }); setState(''); }} /></label>)}
+          {fields.map((f) => f === 'snack'
+            ? <fieldset className="choices" key={f}><legend>{c.snack}</legend>{c.snacks.map((option) => <button type="button" key={option} aria-pressed={mine.snack === option} onClick={() => setField('snack', mine.snack === option ? '' : option)}>{option}</button>)}</fieldset>
+            : <label key={f}>{c[f]}<input maxLength="120" value={mine[f] || ''} onChange={(e) => setField(f, e.target.value)} /></label>)}
           <button className="button secondary full" disabled={state === 'saving'}><Heart size={17} />{state === 'saved' ? c.savedCard : c.saveCard}</button>
           {state === 'error' && <div className="notice error" role="alert">{t.errSave}</div>}
         </form>
 
-        <section className="wishlist-card">
-          <label htmlFor="wish">{t.wishlist}</label>
-          <textarea id="wish" maxLength="500" value={wish} onChange={(e) => setWish(e.target.value)} placeholder={t.wishHint} />
-          <button type="button" className="button secondary full" onClick={saveWish}><Heart size={17} />{notice === t.saved ? t.saved : t.save}</button>
-        </section>
         </>}
       </>}
     </main>

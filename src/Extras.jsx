@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, Send, Trash2 } from 'lucide-react';
 
 export const extrasCopy = {
@@ -16,10 +16,13 @@ const challenges = {
 export function useExtras(supabase, invite) {
   const [extras, setExtras] = useState(null);
   const [failed, setFailed] = useState(false);
+  const latest = useRef(0);
   const load = useCallback(async () => {
+    const request = ++latest.current;
     try {
       const { data, error } = await supabase.rpc('get_extras', { p_token: invite });
       if (error) throw error;
+      if (request !== latest.current) return; // a newer reload is on its way
       setExtras(data);
       setFailed(false);
     } catch (err) {
@@ -29,9 +32,25 @@ export function useExtras(supabase, invite) {
   }, [supabase, invite]);
   useEffect(() => {
     load();
-    const timer = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 30000);
-    return () => clearInterval(timer);
+    // Periodic reload stays as a fallback if the live connection drops.
+    const refreshIfVisible = () => { if (document.visibilityState === 'visible') load(); };
+    const timer = setInterval(refreshIfVisible, 30000);
+    document.addEventListener('visibilitychange', refreshIfVisible);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refreshIfVisible); };
   }, [load]);
+  useEffect(() => {
+    let active = true;
+    let channels = [];
+    supabase.rpc('get_channels', { p_token: invite }).then(({ data, error }) => {
+      if (error) console.error('Live updates unavailable', error);
+      if (!active || !data) return;
+      channels = [data.personal, data.group].map((topic) => supabase
+        .channel(topic)
+        .on('broadcast', { event: 'ping' }, () => load())
+        .subscribe((status) => { if (status === 'SUBSCRIBED') load(); }));
+    });
+    return () => { active = false; channels.forEach((channel) => supabase.removeChannel(channel)); };
+  }, [supabase, invite, load]);
   const run = useCallback(async (fn, args) => {
     try {
       const { error } = await supabase.rpc(fn, { p_token: invite, ...args });

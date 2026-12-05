@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CalendarDays, Gift, Heart, ShieldCheck } from 'lucide-react';
+import { Extras, extrasCopy, useExtras } from './Extras.jsx';
 
 const copy = {
   es: { tap: 'Toca el sobre para abrirlo', hide: 'Volver a cerrar', today: '¡Hoy es el gran día!', one: 'Falta 1 día', many: 'Faltan {n} días', past: 'La entrega ya ha pasado', card: 'Tu ficha de pistas', cardHelp: 'La verá quien te regala. Rellena lo que quieras.', size: 'Talla de ropa', color: 'Color favorito', snack: '¿Dulce o salado?', hobby: 'Lo que más te gusta hacer', never: 'Nunca me regales…', theirCard: 'Sus pistas', saveCard: 'Guardar ficha', savedCard: 'Ficha guardada' },
@@ -19,6 +20,21 @@ export default function Participant({ supabase, invite, data, lang, t, error, no
   const [open, setOpen] = useState(false);
   const [profile, setProfile] = useState(null);
   const [state, setState] = useState('');
+  const [tab, setTab] = useState('envelope');
+  const game = useExtras(supabase, invite);
+  const [seen, setSeen] = useState(() => { try { return JSON.parse(localStorage.getItem(`ai080-seen-${invite.slice(0, 12)}`)) || {}; } catch { return {}; } });
+  const x = extrasCopy[lang] || extrasCopy.es;
+  const incoming = {
+    messages: game.extras ? [...game.extras.to_recipient, ...game.extras.from_santa].filter((m) => !m.mine).map((m) => m.id) : [],
+    board: game.extras ? game.extras.board.filter((p) => !p.mine).map((p) => p.id) : [],
+  };
+  const unread = (key) => incoming[key]?.filter((id) => !seen[key]?.includes(id)).length || 0;
+  useEffect(() => {
+    if (!incoming[tab] || !unread(tab)) return;
+    const next = { ...seen, [tab]: incoming[tab] };
+    setSeen(next);
+    try { localStorage.setItem(`ai080-seen-${invite.slice(0, 12)}`, JSON.stringify(next)); } catch { /* storage unavailable */ }
+  });
   const person = data?.participant;
   const mine = profile ?? person?.profile ?? {};
   const days = data?.game.reveal_date ? daysUntil(data.game.reveal_date) : null;
@@ -52,6 +68,10 @@ export default function Participant({ supabase, invite, data, lang, t, error, no
         <div className="details-row"><span>€{data.game.budget}</span>{data.game.reveal_date && <span>{new Date(`${data.game.reveal_date}T12:00:00`).toLocaleDateString(lang)}</span>}</div>
         {days !== null && <div className="countdown"><CalendarDays size={18} />{days < 0 ? c.past : days === 0 ? c.today : days === 1 ? c.one : c.many.replace('{n}', days)}</div>}
 
+        <nav className="tabs">{['envelope', 'messages', 'board', 'challenge'].map((key) => <button type="button" key={key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}><span aria-hidden="true">{{ envelope: '🎁', messages: '💬', board: '📌', challenge: '🎯' }[key]}</span>{x[key]}{tab !== key && unread(key) > 0 && <i>{unread(key)}</i>}</button>)}</nav>
+        {tab !== 'envelope' && <Extras tab={tab} game={game} lang={lang} recipientName={open ? person.recipient : null} />}
+
+        {tab === 'envelope' && <>
         {!person.recipient && <div className="waiting-card"><ShieldCheck /><p>{t.waiting}</p></div>}
         {person.recipient && !open && <button type="button" className="gift-envelope" onClick={openEnvelope}><span className="envelope-icon"><Gift size={58} /></span><b>{c.tap}</b></button>}
         {person.recipient && open && <div className="reveal-card opened">
@@ -75,6 +95,7 @@ export default function Participant({ supabase, invite, data, lang, t, error, no
           <textarea id="wish" maxLength="500" value={wish} onChange={(e) => setWish(e.target.value)} placeholder={t.wishHint} />
           <button type="button" className="button secondary full" onClick={saveWish}><Heart size={17} />{notice === t.saved ? t.saved : t.save}</button>
         </section>
+        </>}
       </>}
     </main>
   );

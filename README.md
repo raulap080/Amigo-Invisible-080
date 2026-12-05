@@ -13,7 +13,7 @@ Web app mobile-first para organizar sorteos familiares de amigo invisible. Front
 - Guardar ideas de regalo, visibles para quien te regala y para el organizador.
 - Español, catalán e inglés.
 
-El tablón social, mensajería anónima, envío automatizado de SMS/WhatsApp no forman parte todavía de este primer incremento.
+Incluye mensajes anónimos, tablón de grupo y retos secretos. El envío automatizado de SMS/WhatsApp no está incluido.
 
 ## Arranque local
 

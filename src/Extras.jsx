@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, Send, Trash2 } from 'lucide-react';
+import { Linkified, Photo, PhotoPicker, mediaCopy } from './Media.jsx';
 
 export const extrasCopy = {
   es: { envelope: 'Mi sobre', messages: 'Mensajes', board: 'Tablón', challenge: 'Mi reto', refresh: 'Actualizar', send: 'Enviar', write: 'Escribe un mensaje…', toRecipient: 'A quien regalas', toRecipientHelp: 'Pregúntale lo que quieras: no sabrá quién eres.', fromSanta: 'Tu amigo invisible', fromSantaHelp: 'Habla con quien te regala. Sigue siendo un secreto.', you: 'Tú', them: 'Respuesta', santa: 'Amigo invisible', empty: 'Todavía no hay mensajes.', wait: 'Disponible cuando se haga el sorteo.', boardHelp: 'Lo ve todo el grupo.', boardWrite: 'Una broma, una pista, un aviso…', anonymous: 'Publicar como anónimo', anon: 'Anónimo', publish: 'Publicar', remove: 'Borrar', confirmRemove: '¿Borrar este mensaje?', challengeHelp: 'Tu misión secreta. ¡No la cuentes!', done: '¡Reto cumplido!', undo: 'Marcar como pendiente', swap: 'Cambiar de reto (solo una vez)', score: 'Retos cumplidos en el grupo: {a} de {b}', error: 'No se pudo completar. Inténtalo de nuevo.', loading: 'Cargando…' },
@@ -17,10 +18,13 @@ export function useExtras(supabase, invite) {
   const [extras, setExtras] = useState(null);
   const [failed, setFailed] = useState(false);
   const latest = useRef(0);
+  const [photos, setPhotos] = useState({ messages: {}, posts: {}, wish: [], recipient_wish: [] });
   const load = useCallback(async () => {
     const request = ++latest.current;
     try {
-      const { data, error } = await supabase.rpc('get_extras', { p_token: invite });
+      const [{ data, error }, index] = await Promise.all([supabase.rpc('get_extras', { p_token: invite }), supabase.rpc('get_photo_index', { p_token: invite })]);
+      if (index.error) console.error('Could not load photos', index.error);
+      else if (index.data?.messages && request === latest.current) setPhotos(index.data);
       if (error) throw error;
       if (request !== latest.current) return; // a newer reload is on its way
       setExtras(data);
@@ -63,28 +67,36 @@ export function useExtras(supabase, invite) {
       return false;
     }
   }, [supabase, invite, load]);
-  return { extras, failed, load, run };
+  return { extras, photos, failed, load, run, supabase, invite };
 }
 
 const time = (at, lang) => new Date(at).toLocaleString(lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-function Composer({ placeholder, label, onSend, children }) {
+function Composer({ placeholder, label, onSend, lang, children }) {
+  const m = mediaCopy[lang] || mediaCopy.es;
   const [body, setBody] = useState('');
+  const [photo, setPhoto] = useState('');
   const [busy, setBusy] = useState(false);
   async function submit(e) {
     e.preventDefault();
-    if (!body.trim()) return;
+    if (!body.trim() && !photo) return;
     setBusy(true);
-    if (await onSend(body)) setBody('');
+    if (await onSend(body, photo)) { setBody(''); setPhoto(''); }
     setBusy(false);
   }
-  return <form className="composer" onSubmit={submit}><textarea aria-label={placeholder} maxLength="500" rows="2" value={body} onChange={(e) => setBody(e.target.value)} placeholder={placeholder} />{children}<button className="button primary full" disabled={busy || !body.trim()}><Send size={15} />{label}</button></form>;
+  return <form className="composer" onSubmit={submit}><textarea aria-label={placeholder} maxLength="500" rows="2" value={body} onChange={(e) => setBody(e.target.value)} placeholder={placeholder} />
+    {photo ? <div className="photo-preview"><img src={photo} alt={m.alt} /><button type="button" className="text-button" onClick={() => setPhoto('')}>{m.discard}</button></div> : <PhotoPicker lang={lang} onPick={setPhoto} disabled={busy} />}
+    {children}<button className="button primary full" disabled={busy || (!body.trim() && !photo)}><Send size={15} />{label}</button></form>;
 }
 
-function Thread({ title, help, list, other, c, lang, onSend }) {
+function Content({ body, photoId, game, lang }) {
+  return <>{!(photoId && body === '📷') && <Linkified text={body} />}{photoId && <Photo supabase={game.supabase} invite={game.invite} id={photoId} lang={lang} />}</>;
+}
+
+function Thread({ title, help, list, other, c, lang, onSend, game }) {
   return <section className="wishlist-card"><h2>{title}</h2><p className="helper">{help}</p>
-    <div className="thread">{list.length === 0 && <p className="helper">{c.empty}</p>}{list.map((m) => <div key={m.id} className={`bubble ${m.mine ? 'mine' : ''}`}><small>{m.mine ? c.you : other} · {time(m.at, lang)}</small>{m.body}</div>)}</div>
-    <Composer placeholder={c.write} label={c.send} onSend={onSend} />
+    <div className="thread">{list.length === 0 && <p className="helper">{c.empty}</p>}{list.map((m) => <div key={m.id} className={`bubble ${m.mine ? 'mine' : ''}`}><small>{m.mine ? c.you : other} · {time(m.at, lang)}</small><Content body={m.body} photoId={game.photos.messages[m.id]} game={game} lang={lang} /></div>)}</div>
+    <Composer placeholder={c.write} label={c.send} onSend={onSend} lang={lang} />
   </section>;
 }
 
@@ -92,6 +104,11 @@ export function Extras({ tab, game, lang, recipientName }) {
   const c = extrasCopy[lang] || extrasCopy.es;
   const { extras, failed, load, run } = game;
   const [anonymous, setAnonymous] = useState(false);
+  const send = (target, body, photo) => {
+    if (photo) return run('send_photo', { p_target: target, p_body: body, p_anonymous: anonymous, p_photo: photo });
+    if (target === 'board') return run('add_post', { p_body: body, p_anonymous: anonymous });
+    return run('send_message', { p_thread: target, p_body: body });
+  };
   const refresh = <button type="button" className="copy-button refresh" onClick={load}><RefreshCw size={13} />{c.refresh}</button>;
   const problem = failed && <div className="notice error" role="alert">{c.error}</div>;
   if (!extras) return <>{problem || <p className="helper">{c.loading}</p>}{refresh}</>;
@@ -99,14 +116,14 @@ export function Extras({ tab, game, lang, recipientName }) {
   if (tab === 'messages') {
     if (!extras.drawn) return <div className="waiting-card"><p>{c.wait}</p></div>;
     return <>{problem}{refresh}
-      <Thread title={recipientName ? `${c.toRecipient}: ${recipientName}` : c.toRecipient} help={c.toRecipientHelp} list={extras.to_recipient} other={c.them} c={c} lang={lang} onSend={(body) => run('send_message', { p_thread: 'recipient', p_body: body })} />
-      <Thread title={c.fromSanta} help={c.fromSantaHelp} list={extras.from_santa} other={c.santa} c={c} lang={lang} onSend={(body) => run('send_message', { p_thread: 'santa', p_body: body })} />
+      <Thread title={recipientName ? `${c.toRecipient}: ${recipientName}` : c.toRecipient} help={c.toRecipientHelp} list={extras.to_recipient} other={c.them} c={c} lang={lang} game={game} onSend={(body, photo) => send('recipient', body, photo)} />
+      <Thread title={c.fromSanta} help={c.fromSantaHelp} list={extras.from_santa} other={c.santa} c={c} lang={lang} game={game} onSend={(body, photo) => send('santa', body, photo)} />
     </>;
   }
   if (tab === 'board') {
     return <>{problem}{refresh}<section className="wishlist-card"><h2>{c.board}</h2><p className="helper">{c.boardHelp}</p>
-      <Composer placeholder={c.boardWrite} label={c.publish} onSend={(body) => run('add_post', { p_body: body, p_anonymous: anonymous })}><label className="check"><input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />{c.anonymous}</label></Composer>
-      <div className="thread">{extras.board.length === 0 && <p className="helper">{c.empty}</p>}{extras.board.map((p) => <div key={p.id} className={`bubble ${p.mine ? 'mine' : ''}`}><small>{p.author || c.anon}{p.mine ? ` (${c.you})` : ''} · {time(p.at, lang)}</small>{p.body}{p.mine && <button type="button" className="bubble-delete" aria-label={c.remove} title={c.remove} onClick={() => window.confirm(c.confirmRemove) && run('delete_post', { p_post: p.id })}><Trash2 size={13} /></button>}</div>)}</div>
+      <Composer placeholder={c.boardWrite} label={c.publish} lang={lang} onSend={(body, photo) => send('board', body, photo)}><label className="check"><input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />{c.anonymous}</label></Composer>
+      <div className="thread">{extras.board.length === 0 && <p className="helper">{c.empty}</p>}{extras.board.map((p) => <div key={p.id} className={`bubble ${p.mine ? 'mine' : ''}`}><small>{p.author || c.anon}{p.mine ? ` (${c.you})` : ''} · {time(p.at, lang)}</small><Content body={p.body} photoId={game.photos.posts[p.id]} game={game} lang={lang} />{p.mine && <button type="button" className="bubble-delete" aria-label={c.remove} title={c.remove} onClick={() => window.confirm(c.confirmRemove) && run('delete_post', { p_post: p.id })}><Trash2 size={13} /></button>}</div>)}</div>
     </section></>;
   }
   const mine = extras.challenge;

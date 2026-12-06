@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CalendarDays, Gift, Heart, ShieldCheck } from 'lucide-react';
 import { Extras, extrasCopy, useExtras } from './Extras.jsx';
+import { Linkified, Photo, PhotoPicker, mediaCopy } from './Media.jsx';
 
 const copy = {
   es: { tap: 'Toca el sobre para abrirlo', hide: 'Volver a cerrar', today: '¡Hoy es el gran día!', one: 'Falta 1 día', many: 'Faltan {n} días', past: 'La entrega ya ha pasado', card: 'Tu ficha de pistas', cardHelp: 'La verá quien te regala. Rellena lo que quieras.', size: 'Talla de ropa', color: 'Color favorito', snack: '¿Dulce o salado?', snacks: ['🍫 Dulce', '🥨 Salado', '😋 Los dos'], hobby: 'Lo que más te gusta hacer', never: 'Nunca me regales…', theirCard: 'Sus pistas', saveCard: 'Guardar ficha', savedCard: 'Ficha guardada' },
@@ -37,6 +38,10 @@ export default function Participant({ supabase, invite, data, lang, t, error, no
   });
   const person = data?.participant;
   const mine = profile ?? person?.profile ?? {};
+  const m = mediaCopy[lang] || mediaCopy.es;
+  async function addWishPhoto(photo) {
+    if (!await game.run('send_photo', { p_target: 'wish', p_body: '', p_anonymous: false, p_photo: photo })) throw new Error('Upload failed');
+  }
   const days = data?.game.reveal_date ? daysUntil(data.game.reveal_date) : null;
   const theirs = fields.filter((f) => person?.recipient_profile?.[f]);
 
@@ -81,6 +86,8 @@ export default function Participant({ supabase, invite, data, lang, t, error, no
           <label htmlFor="wish">{t.wishlist}</label>
           <textarea id="wish" maxLength="500" value={wish} onChange={(e) => setWish(e.target.value)} placeholder={t.wishHint} />
           <button type="button" className="button secondary full" onClick={saveWish}><Heart size={17} />{notice === t.saved ? t.saved : t.save}</button>
+          {game.photos.wish.length > 0 && <div className="photo-grid">{game.photos.wish.map((id) => <Photo key={id} supabase={supabase} invite={invite} id={id} lang={lang} onRemove={() => game.run('delete_wish_photo', { p_photo: id })} />)}</div>}
+          {game.photos.wish.length < 3 && <PhotoPicker lang={lang} label={m.wishAdd} onPick={addWishPhoto} />}
         </section>
         {!person.recipient && <div className="waiting-card"><ShieldCheck /><p>{t.waiting}</p></div>}
         {person.recipient && !open && <button type="button" className="gift-envelope" onClick={openEnvelope}><span className="envelope-icon"><Gift size={58} /></span><b>{c.tap}</b></button>}
@@ -88,8 +95,8 @@ export default function Participant({ supabase, invite, data, lang, t, error, no
           <div className="confetti-rain" aria-hidden="true">{Array.from({ length: 36 }, (_, i) => <i key={i} style={{ left: `${(i * 29) % 100}%`, animationDelay: `${(i % 9) * 0.12}s`, background: ['#f2c14e', '#e4572e', '#f7f3e8', '#76b041'][i % 4] }} />)}</div>
           <p className="eyebrow">{t.assigned}</p>
           <div className="recipient-name">{person.recipient}</div>
-          <div className="recipient-ideas"><p className="eyebrow">{t.theirIdeas}</p><p>{person.recipient_wishlist || t.noIdeas}</p></div>
-          {theirs.length > 0 && <div className="recipient-ideas"><p className="eyebrow">{c.theirCard}</p>{theirs.map((f) => <p key={f}><b>{c[f]}:</b> {person.recipient_profile[f]}</p>)}</div>}
+          <div className="recipient-ideas"><p className="eyebrow">{t.theirIdeas}</p><p>{person.recipient_wishlist ? <Linkified text={person.recipient_wishlist} /> : game.photos.recipient_wish.length === 0 && t.noIdeas}</p>{game.photos.recipient_wish.length > 0 && <div className="photo-grid">{game.photos.recipient_wish.map((id) => <Photo key={id} supabase={supabase} invite={invite} id={id} lang={lang} />)}</div>}</div>
+          {theirs.length > 0 && <div className="recipient-ideas"><p className="eyebrow">{c.theirCard}</p>{theirs.map((f) => <p key={f}><b>{c[f]}:</b> <Linkified text={person.recipient_profile[f]} /></p>)}</div>}
           <button type="button" className="hide-button" onClick={() => setOpen(false)}>{c.hide}</button>
         </div>}
 
